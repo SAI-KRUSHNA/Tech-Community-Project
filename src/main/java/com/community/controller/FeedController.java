@@ -4,7 +4,6 @@ import com.community.model.Community;
 import com.community.model.Follow;
 import com.community.model.Post;
 import com.community.model.User;
-import com.community.repository.CommunityRepository;
 import com.community.repository.FollowRepository;
 import com.community.repository.PostRepository;
 import com.community.repository.UserRepository;
