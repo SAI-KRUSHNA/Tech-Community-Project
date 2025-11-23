@@ -7,6 +7,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class CommunityApplication {
     public static void main(String[] args) {
         SpringApplication.run(CommunityApplication.class, args);
-        System.out.println("Welcome to Community-Application");
+        System.out.println("Welcome to Tech Community-Application");
     }
 }

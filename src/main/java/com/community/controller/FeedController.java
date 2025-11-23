@@ -5,6 +5,7 @@ import com.community.model.Follow;
 import com.community.model.Post;
 import com.community.model.User;
 import com.community.repository.FollowRepository;
+import com.community.repository.LikeRepository;
 import com.community.repository.PostRepository;
 import com.community.repository.UserRepository;
 import org.springframework.http.ResponseEntity;
@@ -22,11 +23,14 @@ public class FeedController {
     private final UserRepository userRepository;
     private final FollowRepository followRepository;
     private final PostRepository postRepository;
+    private final LikeRepository likeRepository;
 
-    public FeedController(UserRepository userRepository, FollowRepository followRepository, PostRepository postRepository) {
+    public FeedController(UserRepository userRepository, FollowRepository followRepository, 
+                         PostRepository postRepository, LikeRepository likeRepository) {
         this.userRepository = userRepository;
         this.followRepository = followRepository;
         this.postRepository = postRepository;
+        this.likeRepository = likeRepository;
     }
 
     @GetMapping
@@ -57,6 +61,41 @@ public class FeedController {
                     .collect(Collectors.toList()));
         }
         posts.sort(Comparator.comparing(Post::getCreatedAt).reversed());
-        return ResponseEntity.ok(posts);
+        
+        // Add likedByCurrentUser flag to each post
+        List<Map<String, Object>> postsWithLikeStatus = posts.stream().map(post -> {
+            boolean likedByCurrentUser = likeRepository.findByUserAndPost(me, post).isPresent();
+            return createPostDto(post, likedByCurrentUser);
+        }).collect(Collectors.toList());
+        
+        return ResponseEntity.ok(postsWithLikeStatus);
+    }
+    
+    private Map<String, Object> createPostDto(Post post, boolean likedByCurrentUser) {
+        Map<String, Object> dto = new HashMap<>();
+        dto.put("id", post.getId());
+        dto.put("content", post.getContent());
+        dto.put("imageUrl", post.getImageUrl());
+        dto.put("createdAt", post.getCreatedAt());
+        dto.put("likeCount", post.getLikeCount());
+        dto.put("likedByCurrentUser", likedByCurrentUser);
+        
+        if (post.getAuthor() != null) {
+            Map<String, Object> authorDto = new HashMap<>();
+            authorDto.put("id", post.getAuthor().getId());
+            authorDto.put("username", post.getAuthor().getUsername());
+            authorDto.put("role", post.getAuthor().getRole().name());
+            authorDto.put("bio", post.getAuthor().getBio());
+            dto.put("author", authorDto);
+        }
+        
+        if (post.getCommunity() != null) {
+            Map<String, Object> communityDto = new HashMap<>();
+            communityDto.put("id", post.getCommunity().getId());
+            communityDto.put("name", post.getCommunity().getName());
+            dto.put("community", communityDto);
+        }
+        
+        return dto;
     }
 }

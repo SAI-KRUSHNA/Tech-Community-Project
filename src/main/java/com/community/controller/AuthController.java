@@ -38,7 +38,14 @@ public class AuthController {
         user.setBio(req.bio());
         userRepository.save(user);
         String token = jwtService.generateToken(user.getUsername(), user.getRole().name());
-        return ResponseEntity.ok(Map.of("token", token, "username", user.getUsername(), "role", user.getRole().name()));
+        var userDto = Map.of(
+            "id", user.getId(),
+            "username", user.getUsername(),
+            "email", user.getEmail(),
+            "role", user.getRole().name(),
+            "bio", user.getBio() != null ? user.getBio() : ""
+        );
+        return ResponseEntity.ok(Map.of("token", token, "user", userDto));
     }
 
     @PostMapping("/login")
@@ -52,7 +59,14 @@ public class AuthController {
             return ResponseEntity.status(401).body(Map.of("error", "invalid_credentials"));
         }
         String token = jwtService.generateToken(user.getUsername(), user.getRole().name());
-        return ResponseEntity.ok(Map.of("token", token, "username", user.getUsername(), "role", user.getRole().name()));
+        var userDto = Map.of(
+            "id", user.getId(),
+            "username", user.getUsername(),
+            "email", user.getEmail(),
+            "role", user.getRole().name(),
+            "bio", user.getBio() != null ? user.getBio() : ""
+        );
+        return ResponseEntity.ok(Map.of("token", token, "user", userDto));
     }
 
     public record RegisterRequest(String username, String email, String password, User.Role role, String bio) {}

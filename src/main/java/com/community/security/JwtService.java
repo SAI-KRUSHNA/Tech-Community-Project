@@ -20,6 +20,12 @@ public class JwtService {
 
     private Key getSigningKey() {
         byte[] keyBytes = secret.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        // Ensure the key is at least 256 bits (32 bytes) for HS256
+        if (keyBytes.length < 32) {
+            byte[] paddedKey = new byte[32];
+            System.arraycopy(keyBytes, 0, paddedKey, 0, Math.min(keyBytes.length, 32));
+            keyBytes = paddedKey;
+        }
         return Keys.hmacShaKeyFor(keyBytes);
     }
 

@@ -78,14 +78,75 @@ public class PostController {
     }
 
     @GetMapping("/user/{username}")
-    public ResponseEntity<?> getUserPosts(@PathVariable String username) {
+    public ResponseEntity<?> getUserPosts(@PathVariable String username, Authentication auth) {
         User user = userRepository.findByUsername(username).orElse(null);
         if (user == null) return ResponseEntity.notFound().build();
+        
+        User currentUser = userRepository.findByUsername(auth.getName()).orElse(null);
+        
         List<Post> posts = postRepository.findAll().stream()
                 .filter(p -> p.getAuthor() != null && p.getAuthor().getId().equals(user.getId()))
                 .sorted(Comparator.comparing(Post::getCreatedAt).reversed())
                 .collect(Collectors.toList());
-        return ResponseEntity.ok(posts);
+        
+        // Add likedByCurrentUser flag to each post
+        List<Map<String, Object>> postsWithLikeStatus = posts.stream().map(post -> {
+            boolean likedByCurrentUser = currentUser != null && 
+                likeRepository.findByUserAndPost(currentUser, post).isPresent();
+            return createPostDto(post, likedByCurrentUser);
+        }).collect(Collectors.toList());
+        
+        return ResponseEntity.ok(postsWithLikeStatus);
+    }
+
+    @GetMapping("/community/{communityId}")
+    public ResponseEntity<?> getCommunityPosts(@PathVariable Long communityId, Authentication auth) {
+        Community community = communityRepository.findById(communityId).orElse(null);
+        if (community == null) return ResponseEntity.notFound().build();
+        
+        User currentUser = userRepository.findByUsername(auth.getName()).orElse(null);
+        
+        List<Post> posts = postRepository.findAll().stream()
+                .filter(p -> p.getCommunity() != null && p.getCommunity().getId().equals(communityId))
+                .sorted(Comparator.comparing(Post::getCreatedAt).reversed())
+                .collect(Collectors.toList());
+        
+        // Add likedByCurrentUser flag to each post
+        List<Map<String, Object>> postsWithLikeStatus = posts.stream().map(post -> {
+            boolean likedByCurrentUser = currentUser != null && 
+                likeRepository.findByUserAndPost(currentUser, post).isPresent();
+            return createPostDto(post, likedByCurrentUser);
+        }).collect(Collectors.toList());
+        
+        return ResponseEntity.ok(postsWithLikeStatus);
+    }
+
+    private Map<String, Object> createPostDto(Post post, boolean likedByCurrentUser) {
+        Map<String, Object> dto = new HashMap<>();
+        dto.put("id", post.getId());
+        dto.put("content", post.getContent());
+        dto.put("imageUrl", post.getImageUrl());
+        dto.put("createdAt", post.getCreatedAt());
+        dto.put("likeCount", post.getLikeCount());
+        dto.put("likedByCurrentUser", likedByCurrentUser);
+        
+        if (post.getAuthor() != null) {
+            Map<String, Object> authorDto = new HashMap<>();
+            authorDto.put("id", post.getAuthor().getId());
+            authorDto.put("username", post.getAuthor().getUsername());
+            authorDto.put("role", post.getAuthor().getRole().name());
+            authorDto.put("bio", post.getAuthor().getBio());
+            dto.put("author", authorDto);
+        }
+        
+        if (post.getCommunity() != null) {
+            Map<String, Object> communityDto = new HashMap<>();
+            communityDto.put("id", post.getCommunity().getId());
+            communityDto.put("name", post.getCommunity().getName());
+            dto.put("community", communityDto);
+        }
+        
+        return dto;
     }
 
     public record CreatePostRequest(String content, String imageUrl, Long communityId) {}
